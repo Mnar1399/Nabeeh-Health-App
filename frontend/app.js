@@ -408,6 +408,12 @@ updateSubscriptionsLanguage();
 render();
 if(currentDetailId&&$("#detail").classList.contains("active"))detail(currentDetailId);
 }
+const subscriptionMessages={
+free:{ar:"هذه خطتك الحالية",en:"This is your current plan"},
+soon:{ar:"قريبًا ستتوفر",en:"Coming soon"}
+};
+$("#plan-free-action").onclick=()=>{$("#plan-free-feedback").textContent=subscriptionMessages[document.documentElement.lang==="ar"?"ar":"en"].free;};
+["plan-plus-action","plan-family-action"].forEach(id=>{$("#"+id).onclick=()=>{$("#"+id.replace("-action","-feedback")).textContent=subscriptionMessages[document.documentElement.lang==="ar"?"ar":"en"].soon;};});
 $("#lang").onclick=toggleLanguage;
 $("#drawer-lang").onclick=toggleLanguage;
 $("#contactopen").onclick=()=>{$("#contactmodal").classList.remove("hide");$("#contactstatus").textContent="";};
