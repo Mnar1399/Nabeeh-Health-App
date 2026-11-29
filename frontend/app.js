@@ -179,7 +179,6 @@ go("verify");
 if(query)$("#chattext").focus();
 };
 async function init(){
-if(!items.length&&!articlesLoading)loadArticles();
 if(!sessionStorage.getItem("nabeeh_tab_session")){
 await fetch("/api/logout",{method:"POST"});
 sessionStorage.setItem("nabeeh_tab_session","1");
@@ -198,6 +197,7 @@ $("#useremail").textContent=avatarText?Array.from(String(avatarText).trim())[0].
 updateAccountMenuLanguage();
 $("#emailshow").textContent=me?.email||"سجّل الدخول لعرض بريدك.";
 $("#logout").classList.toggle("hide",!me);
+await loadArticles();
 }
 function renderSkeletons(count=3){
 articlesLoading=true;
@@ -431,5 +431,4 @@ updateAccountMenuLanguage();
 updateFooterLanguage();
 updateSubscriptionsLanguage();
 renderSkeletons();
-loadArticles();
 init();
