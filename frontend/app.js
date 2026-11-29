@@ -67,6 +67,19 @@ $("#hero-query").setAttribute("aria-label",$("#hero-query").placeholder);
 $("#hero-query").dir=isArabic?"rtl":"ltr";
 $("#hero-check").textContent=isArabic?"تحقق من معلومة":"Check a fact";
 $("#load-more-label").textContent=isArabic?"عرض المزيد":"Load more";
+const filters={all:["الكل","All"],general:["الصحة العامة","General health"],nutrition:["التغذية","Nutrition"],medicines:["الأدوية","Medication"],fitness:["النشاط البدني","Physical activity"]};
+$("[data-filter]").forEach(button=>{const labels=filters[button.dataset.filter];if(labels)button.textContent=labels[isArabic?0:1];});
+$("#submit-title").textContent=isArabic?"أرسل ادعاءً للتحقق":"Submit a claim for verification";
+$("#submit-description").textContent=isArabic?"شاهدت معلومة صحية وتريد معرفة مدى صحتها؟ أرسلها لفريق نبيه.":"Seen a health claim and want to know whether it is accurate? Send it to the Nabeeh team.";
+const report=$("#report"),labels=report.querySelectorAll(":scope > label");
+if(labels[0])labels[0].textContent=isArabic?"نص الادعاء *":"Claim text *";
+if(labels[1])labels[1].textContent=isArabic?"أين رأيت هذا الادعاء؟ *":"Where did you see this claim? *";
+if(labels[2])labels[2].textContent=isArabic?"رابط المصدر (اختياري)":"Source link (optional)";
+report.querySelector('textarea[name="claim"]').placeholder=isArabic?"اكتب الادعاء الذي تريد التحقق منه...":"Enter the claim you want us to verify...";
+report.querySelector('input[name="source_url"]').placeholder="https://...";
+const platforms=isArabic?["TikTok","Instagram","WhatsApp","X","YouTube","موقع إلكتروني"]:["TikTok","Instagram","WhatsApp","X","YouTube","Website"];
+report.querySelectorAll(".platforms span").forEach((span,i)=>{span.textContent=platforms[i];});
+report.querySelector("button.primary").textContent=isArabic?"إرسال الادعاء":"Submit claim";
 };
 const updateFooterLanguage=()=>{
 const isArabic=document.documentElement.lang==="ar";
@@ -161,6 +174,17 @@ $("#load-more").classList.add("hide");
 $("#retry-articles").onclick=loadArticles;
 }
 const arabicDigits=value=>String(value).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+const ARTICLE_EN={
+"tayyibat":{label:"General health",title:"Tayyibat diet: Can it really treat diseases?",claim:"The Tayyibat diet is promoted as a way to treat diseases and eliminate the need for medication. However, there is no reliable scientific evidence that it can cure diseases. Stopping prescribed medication and relying on unproven diets may lead to serious health complications.",truth:"A healthy diet supports overall health, but it does not replace medical treatment. Never stop prescribed medication without consulting your doctor."},
+"detox":{label:"Nutrition",title:"Detox drinks: Do they really remove toxins?",claim:"Detox drinks and green juices are often promoted as ways to cleanse the body of accumulated toxins and help people lose weight quickly. However, there is no strong scientific evidence that detox programs remove toxins or lead to sustainable weight loss.",truth:"The liver and kidneys process and eliminate waste. Detox drinks are not proven to be necessary for these functions. Some restrictive cleansing programs may cause dehydration and nutrient deficiencies."},
+"apple-vinegar":{label:"Nutrition",title:"Apple cider vinegar: Does it really help burn fat?",claim:"Apple cider vinegar is promoted as a natural way to burn fat, speed up metabolism, and lose weight, especially when taken daily before meals. However, available scientific evidence does not show that it causes significant, lasting weight loss or directly burns fat.",truth:"Apple cider vinegar is not a treatment for obesity or a substitute for healthy habits. Excessive consumption may irritate the digestive system and erode tooth enamel."},
+"diabetes-meds":{label:"Medication",title:"Diabetes medication: Can it really help with weight loss?",claim:"Information circulates about using diabetes medications, such as semaglutide, to help with weight loss, leading some people to assume that all diabetes medicines have the same effect. In fact, some medicines, particularly GLP-1 medications, can reduce appetite and increase feelings of fullness, which may lead to weight loss. Other diabetes medicines may have a neutral effect on weight or may even cause weight gain.",truth:"Some diabetes medications affect body weight, but not all of them do. Certain medicines are approved for weight management and should only be used following medical assessment and supervision."}
+};
+const localizedArticle=article=>{
+if(!article||document.documentElement.lang==="ar")return article;
+const translation=ARTICLE_EN[article.id];
+return translation?{...article,...translation}:article;
+};
 const cardMeta=(article)=>{
 const isArabic=document.documentElement.lang==="ar";
 const date=new Date(`${article.published_at||"2026-11-12"}T00:00:00`);
@@ -189,7 +213,8 @@ const state=VERDICTS[verdict]||VERDICTS.unproven;
 const stateKey=VERDICTS[verdict]?verdict:"unproven";
 return `<div class="verdict-header verdict-header-${stateKey}" role="status"><span class="verdict-header-icon" aria-hidden="true">${state.icon}</span><strong>${isArabic?state.ar:state.en}</strong></div>`;
 };
-function card(a){
+function card(original){
+const a=localizedArticle(original);
 let summary=a.claim.length>145?a.claim.slice(0,145).trim()+"…":a.claim;
 const isArabic=document.documentElement.lang==="ar";
 const saved=savedIds.has(a.id);
@@ -221,7 +246,7 @@ button.disabled=false;
 button.setAttribute("aria-busy","false");
 };
 let currentDetailId=null;
-function detail(id){currentDetailId=id;let a=items.find(x=>x.id===id);const saved=savedIds.has(id);const isArabic=document.documentElement.lang==="ar";const saveLabel=saved?(isArabic?"إزالة المقال من المحفوظات":"Remove saved article"):(isArabic?"حفظ المقال":"Save article");$("#detailbox").innerHTML=`<article class="detail"><div class="detailcover">${a.icon}${verdictBadge(a.verdict)}</div><div class="detailbody"><h1>${a.title}</h1><h3>ما الذي يُتداول؟</h3><p>${a.claim}</p><h3>الحقيقة</h3><p>${a.truth}</p><p class="medical-note">تنويه طبي: هذه المقالات لأغراض التوعية والتحقق من المعلومات، ولا تُعد بديلًا عن الاستشارة الطبية أو التشخيص والعلاج.</p><div class="detailactions"><button class="secondary ${saved?"is-saved":""}" id="dsave" type="button" aria-label="${saveLabel}" aria-pressed="${saved}">${saved?"♥":"♡"} ${isArabic?(saved?"محفوظ":"حفظ"):(saved?"Saved":"Save")}</button><button class="secondary" id="share">↗ مشاركة</button></div></div></article>`;go("detail");$("#dsave").onclick=()=>save(id);$("#share").onclick=()=>{navigator.clipboard?.writeText(location.origin+"/#"+id);alert("تم نسخ الرابط");};}
+function detail(id){currentDetailId=id;let a=localizedArticle(items.find(x=>x.id===id));const saved=savedIds.has(id);const isArabic=document.documentElement.lang==="ar";const saveLabel=saved?(isArabic?"إزالة المقال من المحفوظات":"Remove saved article"):(isArabic?"حفظ المقال":"Save article");$("#detailbox").innerHTML=`<article class="detail"><div class="detailcover">${a.icon}${verdictBadge(a.verdict)}</div><div class="detailbody"><h1>${a.title}</h1><h3>${isArabic?"ما الذي يُتداول؟":"What is being claimed?"}</h3><p>${a.claim}</p><h3>${isArabic?"الحقيقة":"The facts"}</h3><p>${a.truth}</p><p class="medical-note">${isArabic?"تنويه طبي: هذه المقالات لأغراض التوعية والتحقق من المعلومات، ولا تُعد بديلًا عن الاستشارة الطبية أو التشخيص والعلاج.":"Medical disclaimer: These articles are for health awareness and fact-checking purposes only. They are not a substitute for medical advice, diagnosis, or treatment."}</p><div class="detailactions"><button class="secondary ${saved?"is-saved":""}" id="dsave" type="button" aria-label="${saveLabel}" aria-pressed="${saved}">${saved?"♥":"♡"} ${isArabic?(saved?"محفوظ":"حفظ"):(saved?"Saved":"Save")}</button><button class="secondary" id="share">↗ ${isArabic?"مشاركة":"Share"}</button></div></div></article>`;go("detail");$("#dsave").onclick=()=>save(id);$("#share").onclick=()=>{navigator.clipboard?.writeText(location.origin+"/#"+id);alert(document.documentElement.lang==="ar"?"تم نسخ الرابط":"Link copied");};}
 let toastTimer=null;
 function showToast(message){
 const toast=$("#toast");
@@ -262,7 +287,13 @@ $("#headerlogout").onclick=signOut;
 document.addEventListener("click",e=>{
 if(!e.target.closest("#account-control"))$("#account-control").open=false;
 });
-$("#report").onsubmit=async e=>{e.preventDefault();let r=await fetch("/api/submissions",{method:"POST",body:new FormData(e.target)}),d=await r.json();$("#reportstatus").textContent=r.ok?"تم استلام الادعاء.":(d.detail||"تعذر إرسال الادعاء.");if(r.ok)e.target.reset();};
+$("#report").onsubmit=async e=>{
+e.preventDefault();
+const r=await fetch("/api/submissions",{method:"POST",body:new FormData(e.target)});
+const d=await r.json(),isArabic=document.documentElement.lang==="ar";
+$("#reportstatus").textContent=r.ok?(isArabic?"تم استلام الادعاء.":"Your claim has been submitted."):(d.detail||(isArabic?"تعذر إرسال الادعاء.":"Could not submit the claim."));
+if(r.ok)e.target.reset();
+};
 function displayChatAnswer(node, raw){
   const text=String(raw||"").replace(/\\n/g,"\n").replace(/\r\n/g,"\n").replace(/\[(https?:\/\/[^\]]+)\]\((https?:\/\/[^)]+)\)/g,"$1");
   node.replaceChildren();
