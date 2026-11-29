@@ -17,13 +17,18 @@ def conn():
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,password_hash TEXT,full_name TEXT);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER);
     CREATE TABLE IF NOT EXISTS saved(user_id INTEGER,article_id TEXT,PRIMARY KEY(user_id,article_id));
-    CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY,claim TEXT,platform TEXT,source_url TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY,claim TEXT,platform TEXT,source_url TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,user_id INTEGER,status TEXT DEFAULT 'pending');
     CREATE TABLE IF NOT EXISTS health(user_id INTEGER PRIMARY KEY,age INTEGER,weight REAL,height REAL);
     CREATE TABLE IF NOT EXISTS moh_articles(id INTEGER PRIMARY KEY,title TEXT,content TEXT,url TEXT);
     """)
     user_columns={row["name"] for row in c.execute("PRAGMA table_info(users)")}
     if "full_name" not in user_columns:
         c.execute("ALTER TABLE users ADD COLUMN full_name TEXT")
+    submission_columns={row["name"] for row in c.execute("PRAGMA table_info(submissions)")}
+    if "user_id" not in submission_columns:
+        c.execute("ALTER TABLE submissions ADD COLUMN user_id INTEGER")
+    if "status" not in submission_columns:
+        c.execute("ALTER TABLE submissions ADD COLUMN status TEXT DEFAULT 'pending'")
     return c
 
 def hashpw(p,s=None):
@@ -95,9 +100,20 @@ def unsave(aid:str,req:Request):
     if not u:raise HTTPException(401,"سجّل الدخول")
     c=conn();c.execute("DELETE FROM saved WHERE user_id=? AND article_id=?",(u["id"],aid));c.commit();c.close();return {"ok":True}
 @app.post("/api/submissions")
-def submit(claim:str=Form(...),platform:str=Form(...),source_url:str=Form("")):
-    c=conn();cur=c.execute("INSERT INTO submissions(claim,platform,source_url) VALUES(?,?,?)",(claim,platform,source_url));c.commit();rid=cur.lastrowid;c.close()
-    return {"id":rid,"message":"تم استلام الادعاء."}
+def submit(req:Request,claim:str=Form(...),platform:str=Form(...),source_url:str=Form("")):
+    u=who(req)
+    if not u:raise HTTPException(401,"سجّل الدخول لإرسال الادعاء ومتابعته")
+    c=conn();cur=c.execute("INSERT INTO submissions(claim,platform,source_url,user_id,status) VALUES(?,?,?,?,?)",(claim.strip(),platform,source_url.strip(),u["id"],"pending"));c.commit();rid=cur.lastrowid;c.close()
+    return {"id":rid,"status":"pending","message":"تم استلام الادعاء."}
+
+@app.get("/api/submissions/mine")
+def my_submissions(req:Request):
+    u=who(req)
+    if not u:raise HTTPException(401,"سجّل الدخول لعرض ادعاءاتك")
+    c=conn()
+    rows=c.execute("SELECT id,claim,platform,source_url,created_at,status FROM submissions WHERE user_id=? ORDER BY id DESC",(u["id"],)).fetchall()
+    c.close()
+    return [dict(row) for row in rows]
 class Chat(BaseModel): message:str=Field(min_length=2,max_length=3000)
 def normalize_arabic(value):
     value = unicodedata.normalize("NFKC", str(value or "")).lower()
