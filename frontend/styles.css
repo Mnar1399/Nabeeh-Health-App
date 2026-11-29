@@ -915,3 +915,5 @@ body.drawer-open{overflow:hidden}
 .future-service-card p{margin:0;color:var(--m);font-size:11px;line-height:1.9}
 .future-note{margin:16px 0 0;color:var(--m);font-size:11px}
 @media(max-width:800px){.subscriptions-grid,.future-services-grid{grid-template-columns:1fr}.subscription-card{padding:18px}.future-services{padding:18px}}
+
+.saved-empty{color:var(--m);padding:18px 4px;font-size:13px;line-height:1.8}
