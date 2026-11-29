@@ -12,19 +12,19 @@
 <div class="subscription-card-top"><span class="subscription-kicker" id="plan-free-kicker">الخطة الأساسية</span><span class="subscription-pill" id="plan-free-pill">مجاني</span></div>
 <h2 id="plan-free-title">Free</h2><p class="subscription-price"><strong>0</strong> <span id="plan-free-period">ريال / شهريًا</span></p>
 <ul><li id="plan-free-chat">3 محادثات مع الشات بوت يوميًا</li><li id="plan-free-check">طلبا تحقق من المعلومات يوميًا</li><li id="plan-free-browse">تصفح المقالات والمصادر الصحية</li><li id="plan-free-save">حفظ المقالات</li></ul>
-<button class="subscription-action" type="button" disabled id="plan-free-action">الخطة المجانية</button>
+<button class="subscription-action" type="button" id="plan-free-action">الخطة المجانية</button><p class="subscription-feedback" id="plan-free-feedback" role="status" aria-live="polite"></p>
 </article>
 <article class="subscription-card subscription-featured">
 <div class="subscription-card-top"><span class="subscription-kicker" id="plan-plus-kicker">الأكثر مرونة</span><span class="subscription-pill" id="plan-plus-pill">مدفوع</span></div>
 <h2 id="plan-plus-title">Nabeeh Plus</h2><p class="subscription-price"><strong>19.99</strong> <span id="plan-plus-period">ريال / شهريًا</span></p>
 <ul><li id="plan-plus-chat">استخدام غير محدود للشات بوت وفق سياسة الاستخدام العادل</li><li id="plan-plus-check">طلبات تحقق غير محدودة وفق سياسة الاستخدام العادل</li><li id="plan-plus-history">سجل الاستفسارات السابقة</li><li id="plan-plus-save">حفظ وتنظيم نتائج التحقق</li></ul>
-<button class="subscription-action" type="button" disabled id="plan-plus-action">قريبًا</button>
+<button class="subscription-action" type="button" id="plan-plus-action">قريبًا</button><p class="subscription-feedback" id="plan-plus-feedback" role="status" aria-live="polite"></p>
 </article>
 <article class="subscription-card">
 <div class="subscription-card-top"><span class="subscription-kicker" id="plan-family-kicker">للعائلة</span><span class="subscription-pill" id="plan-family-pill">مدفوع</span></div>
 <h2 id="plan-family-title">Nabeeh Family</h2><p class="subscription-price"><strong>39.99</strong> <span id="plan-family-period">ريال / شهريًا</span></p>
 <ul><li id="plan-family-members">إضافة حتى 5 أفراد</li><li id="plan-family-access">مزايا Plus لجميع أفراد العائلة</li><li id="plan-family-profiles">ملف مستقل لكل فرد</li><li id="plan-family-history">سجل استفسارات لكل مستخدم</li></ul>
-<button class="subscription-action" type="button" disabled id="plan-family-action">قريبًا</button>
+<button class="subscription-action" type="button" id="plan-family-action">قريبًا</button><p class="subscription-feedback" id="plan-family-feedback" role="status" aria-live="polite"></p>
 </article>
 </div>
 <section class="future-services">
@@ -47,4 +47,4 @@
 <div id="modal" class="modal hide"><div class="modalbox"><button id="close" class="close" type="button">×</button><h2 id="authtitle">تسجيل الدخول</h2><div class="tabs"><button class="selected" data-mode="login">تسجيل الدخول</button><button data-mode="register">إنشاء حساب</button></div><form id="auth"><label>البريد الإلكتروني<input type="email" name="email" required></label><label>كلمة المرور<input type="password" name="password" minlength="8" required></label><button class="primary" id="authsubmit">تسجيل الدخول</button><p id="authstatus"></p></form><small>لا نطلب تفعيل البريد في النسخة التجريبية.</small></div></div>
 <div id="contactmodal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="contacttitle"><div class="modalbox contactbox"><button id="contactclose" class="close" type="button" aria-label="إغلاق">×</button><h2 id="contacttitle">تواصل معنا</h2><form id="contactform"><label>الاسم<input type="text" name="name" required></label><label>بريدك الإلكتروني<input type="email" name="email" required></label><label>الموضوع<input type="text" name="subject" required></label><label>الرسالة<textarea name="message" required></textarea></label><button class="primary" type="submit">فتح الرسالة للإرسال</button><p id="contactstatus"></p></form></div></div>
 <div id="toast" class="toast hide" role="status" aria-live="polite"></div>
-<script src="/static/app.js?v=11"></script></body></html>
+<script src="/static/app.js?v=12"></script></body></html>
