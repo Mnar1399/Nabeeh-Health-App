@@ -330,7 +330,7 @@ if($("#detail").classList.contains("active")&&currentDetailId===id)detail(id);
 showToast(document.documentElement.lang==="ar"?(saved?"تمت إزالة المقال":"تم حفظ المقال"):(saved?"Article removed":"Article saved"));
 }
 }
-async function loadSaved(){const isArabic=document.documentElement.lang==="ar";if(!me){$("#savedgrid").innerHTML=isArabic?"سجّل الدخول لعرض محفوظاتك.":"Sign in to view your saved articles.";return;}let a=await(await fetch("/api/saved")).json();$("#savedgrid").innerHTML=a.length?a.map(card).join():`<p class="saved-empty">${isArabic?"لا توجد مقالات محفوظة حتى الآن.":"You have no saved articles yet."}</p>`;bind();}
+async function loadSaved(){if(!me){$("#savedgrid").innerHTML="سجّل الدخول لعرض محفوظاتك.";return;}let a=await(await fetch("/api/saved")).json();$("#savedgrid").innerHTML=a.map(card).join("");bind();}
 $("#authopen").onclick=()=>$("#modal").classList.remove("hide");$("#close").onclick=()=>$("#modal").classList.add("hide");$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("selected",x===b));$("#authtitle").textContent=mode==="login"?"تسجيل الدخول":"إنشاء حساب";$("#authsubmit").textContent=$("#authtitle").textContent;});
 $("#auth").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),r=await fetch("/api/"+(mode==="login"?"login":"register"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:f.get("email"),password:f.get("password")})}),d=await r.json();if(!r.ok){$("#authstatus").textContent=d.detail;return;}$("#modal").classList.add("hide");init();};
 async function signOut(){
