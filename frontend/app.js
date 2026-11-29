@@ -39,7 +39,7 @@ if(window.innerWidth>=640)closeMobileDrawer();
 syncFooterAccordions();
 const updateNavigationLanguage=()=>{
 const isArabic=document.documentElement.lang==="ar";
-const labels={home:["الرئيسية","Home"],verify:["تحقق من المعلومة","Fact-check"],submit:["إرسال ادعاء","Submit a claim"],saved:["المحفوظات","Saved articles"]};
+const labels={home:["الرئيسية","Home"],verify:["تحقق من المعلومة","Fact-check"],submit:["إرسال ادعاء","Submit a claim"],saved:["المحفوظات","Saved articles"],subscriptions:["الاشتراكات","Subscriptions"]};
 $$("[data-nav-key]").forEach(button=>button.textContent=labels[button.dataset.navKey][isArabic?0:1]);
 const languageLabel=isArabic?"EN":"عربي";
 $("#lang").textContent=languageLabel;
@@ -80,6 +80,51 @@ report.querySelector('input[name="source_url"]').placeholder="https://...";
 const platforms=isArabic?["TikTok","Instagram","WhatsApp","X","YouTube","موقع إلكتروني"]:["TikTok","Instagram","WhatsApp","X","YouTube","Website"];
 report.querySelectorAll(".platforms span").forEach((span,i)=>{span.textContent=platforms[i];});
 report.querySelector("button.primary").textContent=isArabic?"إرسال الادعاء":"Submit claim";
+};
+const updateSubscriptionsLanguage=()=>{
+const isArabic=document.documentElement.lang==="ar";
+const text={
+"subscriptions-title":isArabic?"اشتراكات نبيه":"Nabeeh subscriptions",
+"subscriptions-description":isArabic?"اختر الخطة التي تناسب احتياجاتك الصحية.":"Choose the plan that fits your health information needs.",
+"plan-free-kicker":isArabic?"الخطة الأساسية":"Basic plan",
+"plan-free-pill":isArabic?"مجاني":"Free",
+"plan-free-title":"Free",
+"plan-free-period":isArabic?"ريال / شهريًا":"SAR / month",
+"plan-free-chat":isArabic?"3 محادثات مع الشات بوت يوميًا":"3 chatbot conversations per day",
+"plan-free-check":isArabic?"طلبا تحقق من المعلومات يوميًا":"2 fact-check requests per day",
+"plan-free-browse":isArabic?"تصفح المقالات والمصادر الصحية":"Browse health articles and sources",
+"plan-free-save":isArabic?"حفظ المقالات":"Save articles",
+"plan-free-action":isArabic?"الخطة المجانية":"Free plan",
+"plan-plus-kicker":isArabic?"مزايا موسعة":"More flexibility",
+"plan-plus-pill":isArabic?"مدفوع":"Paid",
+"plan-plus-title":"Nabeeh Plus",
+"plan-plus-period":isArabic?"ريال / شهريًا":"SAR / month",
+"plan-plus-chat":isArabic?"استخدام غير محدود للشات بوت وفق سياسة الاستخدام العادل":"Unlimited chatbot use, subject to fair-use policy",
+"plan-plus-check":isArabic?"طلبات تحقق غير محدودة وفق سياسة الاستخدام العادل":"Unlimited fact-check requests, subject to fair-use policy",
+"plan-plus-history":isArabic?"سجل الاستفسارات السابقة":"Previous query history",
+"plan-plus-save":isArabic?"حفظ وتنظيم نتائج التحقق":"Save and organize fact-check results",
+"plan-plus-action":isArabic?"قريبًا":"Coming soon",
+"plan-family-kicker":isArabic?"للعائلة":"For the family",
+"plan-family-pill":isArabic?"مدفوع":"Paid",
+"plan-family-title":"Nabeeh Family",
+"plan-family-period":isArabic?"ريال / شهريًا":"SAR / month",
+"plan-family-members":isArabic?"إضافة حتى 5 أفراد":"Add up to 5 family members",
+"plan-family-access":isArabic?"مزايا Plus لجميع أفراد العائلة":"Plus benefits for all family members",
+"plan-family-profiles":isArabic?"ملف مستقل لكل فرد":"A separate profile for each member",
+"plan-family-history":isArabic?"سجل استفسارات لكل مستخدم":"A query history for each member",
+"plan-family-action":isArabic?"قريبًا":"Coming soon",
+"future-pill":isArabic?"قريبًا":"Coming soon",
+"future-title":isArabic?"خدمات نبيه المستقبلية":"Nabeeh future services",
+"future-description":isArabic?"خدمات نعمل على تطويرها ضمن رؤية نبيه المستقبلية.":"Services planned as part of Nabeeh's future vision.",
+"future-medical-title":isArabic?"الاستشارات الطبية":"Medical consultations",
+"future-medical-description":isArabic?"التواصل مع أطباء من تخصصات مختلفة للحصول على استشارات موثوقة عن بُعد، وفهم نتائج الفحوصات وتحديد الاحتياجات الصحية.":"Connect remotely with physicians across specialties for reliable consultations, help understanding lab results, and guidance on healthcare needs.",
+"future-labs-title":isArabic?"التعاون مع المختبرات":"Laboratory partnerships",
+"future-labs-description":isArabic?"شراكات مستقبلية مع المختبرات لتسهيل الوصول إلى خدمات الفحوصات المخبرية.":"Future partnerships with laboratories to help users access lab testing services.",
+"future-products-title":isArabic?"المنتجات الصحية":"Healthcare products",
+"future-products-description":isArabic?"شراكات مستقبلية مع جهات موثوقة لتسهيل الوصول إلى المنتجات الصحية المناسبة.":"Future partnerships with trusted providers to help users access suitable healthcare products.",
+"future-note":isArabic?"هذه الخدمات ضمن خطط نبيه المستقبلية، وليست متاحة حاليًا.":"These services are part of Nabeeh's future plans and are not currently available."
+};
+for(const [id,value] of Object.entries(text)){const element=document.getElementById(id);if(element)element.textContent=value;}
 };
 const updateFooterLanguage=()=>{
 const isArabic=document.documentElement.lang==="ar";
@@ -349,6 +394,7 @@ updateNavigationLanguage();
 updateHeroLanguage();
 updateAccountMenuLanguage();
 updateFooterLanguage();
+updateSubscriptionsLanguage();
 render();
 if(currentDetailId&&$("#detail").classList.contains("active"))detail(currentDetailId);
 }
@@ -373,5 +419,6 @@ updateHeroLanguage();
 updateNavigationLanguage();
 updateAccountMenuLanguage();
 updateFooterLanguage();
+updateSubscriptionsLanguage();
 renderSkeletons();
 init();
