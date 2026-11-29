@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];let
 const updateHeaderScrollState=()=>$("header").classList.toggle("is-scrolled",window.scrollY>2);
 window.addEventListener("scroll",updateHeaderScrollState,{passive:true});
 updateHeaderScrollState();
-function go(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("#account-control").open=false;if(id==="saved")loadSaved();if(id==="account")loadProfile();}
+function go(id){$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("#account-control").open=false;if(id==="subscriptions")updateSubscriptionsLanguage();if(id==="saved")loadSaved();if(id==="account")loadProfile();}
 function closeMobileDrawer(restoreFocus=false){
 document.body.classList.remove("drawer-open");
 $("#drawer-toggle").setAttribute("aria-expanded","false");
@@ -92,7 +92,7 @@ report.querySelectorAll(".platforms span").forEach((span,i)=>{span.textContent=p
 report.querySelector("button.primary").textContent=isArabic?"إرسال الادعاء":"Submit claim";
 };
 const updateSubscriptionsLanguage=()=>{
-const isArabic=document.documentElement.lang==="ar";
+const isArabic=(document.documentElement.lang||"ar").toLowerCase().startsWith("ar");
 const text={
 "subscriptions-title":isArabic?"اشتراكات نبيه":"Nabeeh subscriptions",
 "subscriptions-description":isArabic?"اختر الخطة التي تناسب احتياجاتك الصحية.":"Choose the plan that fits your health information needs.",
