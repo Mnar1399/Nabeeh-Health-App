@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];let
 const updateHeaderScrollState=()=>$("header").classList.toggle("is-scrolled",window.scrollY>2);
 window.addEventListener("scroll",updateHeaderScrollState,{passive:true});
 updateHeaderScrollState();
-function go(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("#account-control").open=false;if(id==="saved")loadSaved();if(id==="account")loadProfile();}
+function go(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("#account-control").open=false;if(id==="saved")loadSaved();if(id==="claims")loadMyClaims();if(id==="account")loadProfile();}
 function closeMobileDrawer(restoreFocus=false){
 document.body.classList.remove("drawer-open");
 $("#drawer-toggle").setAttribute("aria-expanded","false");
@@ -52,6 +52,7 @@ const updateAccountMenuLanguage=()=>{
 const isArabic=document.documentElement.lang==="ar";
 $("#menu-account").textContent=isArabic?"حسابي":"My account";
 $("#menu-saved").textContent=isArabic?"المحفوظات":"Saved articles";
+$("#menu-claims").textContent=isArabic?"تتبّع ادعاءاتي":"Track my claims";
 $("#headerlogout").textContent=isArabic?"تسجيل الخروج":"Sign out";
 $("#useremail").setAttribute("aria-label",isArabic?"قائمة الحساب":"Account menu");
 $("#useremail").title=isArabic?"قائمة الحساب":"Account menu";
@@ -71,6 +72,8 @@ $("#chattext").placeholder=isArabic?"اكتب سؤالك هنا...":"Type your q
 $("#chat-send").textContent=isArabic?"إرسال":"Send";
 $("#saved-title").textContent=isArabic?"المحفوظات":"Saved articles";
 $("#saved-empty").textContent=isArabic?"سجّل الدخول لعرض محفوظاتك.":"Sign in to view your saved articles.";
+$("#claims-title").textContent=isArabic?"تتبّع ادعاءاتي":"Track my claims";
+$("#claims-empty").textContent=isArabic?"سجّل الدخول لعرض الادعاءات التي أرسلتها.":"Sign in to view the claims you submitted.";
 $("#back-home").textContent=isArabic?"← العودة للأخبار":"← Back to articles";
 $("#hero-query").placeholder=isArabic?"ابحث عن معلومة صحية...":"Search for health information...";
 $("#hero-query").setAttribute("aria-label",$("#hero-query").placeholder);
@@ -331,6 +334,18 @@ showToast(document.documentElement.lang==="ar"?(saved?"تمت إزالة الم�
 }
 }
 async function loadSaved(){if(!me){$("#savedgrid").innerHTML="سجّل الدخول لعرض محفوظاتك.";return;}let a=await(await fetch("/api/saved")).json();$("#savedgrid").innerHTML=a.map(card).join("");bind();}
+async function loadMyClaims(){
+ const list=$("#claims-list"),empty=$("#claims-empty");
+ if(!me){list.innerHTML="";empty.textContent=document.documentElement.lang==="ar"?"سجّل الدخول لعرض ادعاءاتك.":"Sign in to view your claims.";return;}
+ empty.textContent=document.documentElement.lang==="ar"?"جاري تحميل ادعاءاتك...":"Loading your claims...";
+ try{
+  const response=await fetch("/api/submissions/mine");if(!response.ok)throw new Error("Could not load claims");
+  const claims=await response.json(),ar=document.documentElement.lang==="ar";
+  list.innerHTML=claims.map(item=>{const status=item.status==="pending"?(ar?"قيد المراجعة":"Under review"):(item.status==="completed"?(ar?"تم التحقق":"Verified"):(ar?"تم تحديث الحالة":"Status updated"));const date=item.created_at?new Date(item.created_at.replace(" ","T")+"Z").toLocaleString(ar?"ar-SA":"en-US"):"";return `<article class="claim-track-card"><div class="claim-track-top"><strong>${ar?"رقم الادعاء":"Claim #"}${item.id}</strong><span class="claim-track-status">${status}</span></div><p class="claim-track-text"></p><div class="claim-track-meta">${ar?"تاريخ الإرسال":"Submitted"}: ${date}</div><div class="claim-track-meta">${ar?"مكان النشر":"Platform"}: ${item.platform||"—"}</div></article>`;}).join("");
+  claims.forEach((item,index)=>{const node=list.children[index]?.querySelector(".claim-track-text");if(node)node.textContent=item.claim;});
+  empty.textContent=claims.length?"":(ar?"لم ترسل أي ادعاءات حتى الآن.":"You have not submitted any claims yet.");
+ }catch(error){empty.textContent=document.documentElement.lang==="ar"?"تعذر تحميل ادعاءاتك. حاولي مرة أخرى.":"Could not load your claims. Please try again.";}
+}
 $("#authopen").onclick=()=>$("#modal").classList.remove("hide");$("#close").onclick=()=>$("#modal").classList.add("hide");$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("selected",x===b));$("#authtitle").textContent=mode==="login"?"تسجيل الدخول":"إنشاء حساب";$("#authsubmit").textContent=$("#authtitle").textContent;});
 $("#auth").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),r=await fetch("/api/"+(mode==="login"?"login":"register"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:f.get("email"),password:f.get("password")})}),d=await r.json();if(!r.ok){$("#authstatus").textContent=d.detail;return;}$("#modal").classList.add("hide");init();};
 async function signOut(){
@@ -353,9 +368,11 @@ if(!e.target.closest("#account-control"))$("#account-control").open=false;
 });
 $("#report").onsubmit=async e=>{
 e.preventDefault();
+const isArabic=document.documentElement.lang==="ar";
+if(!me){$("#reportstatus").textContent=isArabic?"سجّل الدخول أولًا حتى نربط الادعاء بحسابك وتتمكن من تتبعه.":"Please sign in first so we can link this claim to your account and let you track it.";$("#modal").classList.remove("hide");return;}
 const r=await fetch("/api/submissions",{method:"POST",body:new FormData(e.target)});
-const d=await r.json(),isArabic=document.documentElement.lang==="ar";
-$("#reportstatus").textContent=r.ok?(isArabic?"تم استلام الادعاء.":"Your claim has been submitted."):(d.detail||(isArabic?"تعذر إرسال الادعاء.":"Could not submit the claim."));
+const d=await r.json();
+$("#reportstatus").textContent=r.ok?(isArabic?`تم استلام ادعائك بنجاح. رقم الادعاء: ${d.id}. يمكنك متابعة حالته من حسابك.`:`Your claim was submitted. Claim number: ${d.id}. Track it from your account.`):(d.detail||(isArabic?"تعذر إرسال الادعاء.":"Could not submit the claim."));
 if(r.ok)e.target.reset();
 };
 function displayChatAnswer(node, raw){
