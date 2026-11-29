@@ -197,6 +197,7 @@ $("#useremail").textContent=avatarText?Array.from(String(avatarText).trim())[0].
 updateAccountMenuLanguage();
 $("#emailshow").textContent=me?.email||"سجّل الدخول لعرض بريدك.";
 $("#logout").classList.toggle("hide",!me);
+await loadArticles();
 }
 function renderSkeletons(count=3){
 articlesLoading=true;
@@ -436,5 +437,4 @@ updateAccountMenuLanguage();
 updateFooterLanguage();
 updateSubscriptionsLanguage();
 renderSkeletons();
-loadArticles();
 init();
