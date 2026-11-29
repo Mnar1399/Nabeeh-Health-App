@@ -82,13 +82,13 @@ $("#hero-check").textContent=isArabic?"تحقق من معلومة":"Check a fact
 $("#load-more-label").textContent=isArabic?"عرض المزيد":"Load more";
 const filters={all:["الكل","All"],general:["الصحة العامة","General health"],nutrition:["التغذية","Nutrition"],medicines:["الأدوية","Medication"],fitness:["النشاط البدني","Physical activity"]};
 $("[data-filter]").forEach(button=>{const labels=filters[button.dataset.filter];if(labels)button.textContent=labels[isArabic?0:1];});
-$("#submit-title").textContent=isArabic?"أرسل ادعاءً للتحقق":"Submit a claim for verification";
-$("#submit-description").textContent=isArabic?"شاهدت معلومة صحية وتريد معرفة مدى صحتها؟ أرسلها لفريق نبيه.":"Seen a health claim and want to know whether it is accurate? Send it to the Nabeeh team.";
+$("#submit-title").textContent=isArabic?"أرسل ادعاءً للتحقق":"Submit a claim for fact-checking";
+$("#submit-description").textContent=isArabic?"شاهدت معلومة صحية وتريد معرفة مدى صحتها؟ أرسلها لفريق نبيه.":"Have you seen a health claim and want to know if it is accurate? Send it to the Nabeeh team.";
 const report=$("#report"),labels=report.querySelectorAll(":scope > label");
 if(labels[0])labels[0].textContent=isArabic?"نص الادعاء *":"Claim text *";
 if(labels[1])labels[1].textContent=isArabic?"أين رأيت هذا الادعاء؟ *":"Where did you see this claim? *";
 if(labels[2])labels[2].textContent=isArabic?"رابط المصدر (اختياري)":"Source link (optional)";
-report.querySelector('textarea[name="claim"]').placeholder=isArabic?"اكتب الادعاء الذي تريد التحقق منه...":"Enter the claim you want us to verify...";
+report.querySelector('textarea[name="claim"]').placeholder=isArabic?"اكتب الادعاء الذي تريد التحقق منه...":"Enter the claim you would like Nabeeh to fact-check...";
 report.querySelector('input[name="source_url"]').placeholder="https://...";
 const platforms=isArabic?["TikTok","Instagram","WhatsApp","X","YouTube","موقع إلكتروني"]:["TikTok","Instagram","WhatsApp","X","YouTube","Website"];
 report.querySelectorAll(".platforms span").forEach((span,i)=>{span.textContent=platforms[i];});
@@ -103,7 +103,7 @@ const text={
 "plan-free-pill":isArabic?"مجاني":"Free",
 "plan-free-title":"Free",
 "plan-free-period":isArabic?"ريال / شهريًا":"SAR / month",
-"plan-free-chat":isArabic?"3 محادثات مع الشات بوت يوميًا":"3 chatbot conversations per day",
+"plan-free-chat":isArabic?"3 محادثات مع الشات بوت يوميًا":"3 daily chatbot conversations",
 "plan-free-check":isArabic?"طلبا تحقق من المعلومات يوميًا":"2 fact-check requests per day",
 "plan-free-browse":isArabic?"تصفح المقالات والمصادر الصحية":"Browse health articles and sources",
 "plan-free-save":isArabic?"حفظ المقالات":"Save articles",
