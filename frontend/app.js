@@ -1,55 +1,266 @@
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];let items=[],me=null,mode="login";
-function go(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="saved")loadSaved();if(id==="account")loadProfile();}
-$$("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];let items=[],me=null,mode="login",savedIds=new Set(),visibleCount=3,articlesLoading=true,articleLoadFailed=false;
+const updateHeaderScrollState=()=>$("header").classList.toggle("is-scrolled",window.scrollY>2);
+window.addEventListener("scroll",updateHeaderScrollState,{passive:true});
+updateHeaderScrollState();
+function go(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("#account-control").open=false;if(id==="saved")loadSaved();if(id==="account")loadProfile();}
+function closeMobileDrawer(restoreFocus=false){
+document.body.classList.remove("drawer-open");
+$("#drawer-toggle").setAttribute("aria-expanded","false");
+$("#drawer-backdrop").setAttribute("aria-hidden","true");
+if(restoreFocus)$("#drawer-toggle").focus();
+}
+function openMobileDrawer(){
+document.body.classList.add("drawer-open");
+$("#drawer-toggle").setAttribute("aria-expanded","true");
+$("#drawer-backdrop").setAttribute("aria-hidden","false");
+$("#drawer-close").focus();
+}
+$$("[data-page]").forEach(b=>b.onclick=()=>{
+go(b.dataset.page);
+if(b.closest("#mobile-drawer"))closeMobileDrawer();
+});
+$("#drawer-toggle").onclick=openMobileDrawer;
+$("#drawer-close").onclick=()=>closeMobileDrawer(true);
+$("#drawer-backdrop").onclick=e=>{if(e.target===e.currentTarget)closeMobileDrawer(true);};
+document.addEventListener("keydown",e=>{
+if(e.key==="Escape"&&document.body.classList.contains("drawer-open"))closeMobileDrawer(true);
+});
+let footerAccordionMobileMode=null;
+function syncFooterAccordions(){
+const mobile=window.matchMedia("(max-width: 639px)").matches;
+if(mobile===footerAccordionMobileMode)return;
+footerAccordionMobileMode=mobile;
+$$(".footer-accordion").forEach(accordion=>accordion.open=!mobile);
+}
+window.addEventListener("resize",()=>{
+syncFooterAccordions();
+if(window.innerWidth>=640)closeMobileDrawer();
+},{passive:true});
+syncFooterAccordions();
+const updateNavigationLanguage=()=>{
+const isArabic=document.documentElement.lang==="ar";
+const labels={home:["الرئيسية","Home"],verify:["تحقق من المعلومة","Fact-check"],submit:["إرسال ادعاء","Submit a claim"],saved:["المحفوظات","Saved articles"]};
+$$("[data-nav-key]").forEach(button=>button.textContent=labels[button.dataset.navKey][isArabic?0:1]);
+const languageLabel=isArabic?"EN":"عربي";
+$("#lang").textContent=languageLabel;
+$("#drawer-lang").textContent=languageLabel;
+$("#drawer-toggle").setAttribute("aria-label",isArabic?"فتح القائمة":"Open menu");
+$("#drawer-close").setAttribute("aria-label",isArabic?"إغلاق القائمة":"Close menu");
+$("#mobile-drawer").setAttribute("aria-label",isArabic?"قائمة التنقل":"Navigation menu");
+};
+const updateAccountMenuLanguage=()=>{
+const isArabic=document.documentElement.lang==="ar";
+$("#menu-account").textContent=isArabic?"حسابي":"My account";
+$("#menu-saved").textContent=isArabic?"المحفوظات":"Saved articles";
+$("#headerlogout").textContent=isArabic?"تسجيل الخروج":"Sign out";
+$("#useremail").setAttribute("aria-label",isArabic?"قائمة الحساب":"Account menu");
+$("#useremail").title=isArabic?"قائمة الحساب":"Account menu";
+$("#full-name-label").textContent=isArabic?"الاسم الكامل":"Full name";
+$("#full-name").placeholder=isArabic?"أدخل اسمك الكامل":"Enter your full name";
+$("#fullname-save").textContent=isArabic?"حفظ الاسم":"Save name";
+};
+const updateHeroLanguage=()=>{
+const isArabic=document.documentElement.lang==="ar";
+$("#hero-title").textContent=isArabic?"أحدث المعلومات التي تحققنا منها":"Latest fact-checked information";
+$("#hero-query").placeholder=isArabic?"ابحث عن معلومة صحية...":"Search for health information...";
+$("#hero-query").setAttribute("aria-label",$("#hero-query").placeholder);
+$("#hero-query").dir=isArabic?"rtl":"ltr";
+$("#hero-check").textContent=isArabic?"تحقق من معلومة":"Check a fact";
+$("#load-more-label").textContent=isArabic?"عرض المزيد":"Load more";
+};
+const updateFooterLanguage=()=>{
+const isArabic=document.documentElement.lang==="ar";
+const text={
+"footer-brand-name":isArabic?"نبيه":"Nabeeh",
+"footer-tagline":isArabic?"صحتك تبدأ من المعلومة":"Your health starts with information",
+"footer-description":isArabic?"نتحقق من المعلومات الصحية المنتشرة بالاعتماد على مصادر علمية موثوقة.":"We verify circulating health information using trusted scientific sources.",
+"footer-browse-title":isArabic?"تصفّح":"Explore",
+"footer-home":isArabic?"الرئيسية":"Home",
+"footer-verify":isArabic?"تحقق من معلومة":"Fact-check",
+"footer-submit":isArabic?"إرسال ادعاء":"Submit a claim",
+"footer-saved":isArabic?"المحفوظات":"Saved articles",
+"footer-about-title":isArabic?"عن نبيه":"About Nabeeh",
+"footer-about":isArabic?"من نحن":"About us",
+"footer-methodology":isArabic?"منهجية التحقق":"Verification methodology",
+"footer-sources":isArabic?"مصادرنا":"Our sources",
+"footer-faq":isArabic?"الأسئلة الشائعة":"FAQ",
+"footer-contact-title":isArabic?"تواصل معنا":"Contact us",
+"footer-email-label":isArabic?"البريد الإلكتروني:":"Email:",
+"footer-phone-label":isArabic?"الهاتف / واتساب:":"Phone / WhatsApp:",
+"footer-location-label":isArabic?"الموقع:":"Location:",
+"footer-location":isArabic?"الخبر، المملكة العربية السعودية":"Khobar, Saudi Arabia",
+"footer-report-error":isArabic?"أبلغ عن خطأ في معلومة":"Report an information error",
+"footer-disclaimer":isArabic?"المحتوى المنشور لأغراض التوعية فقط ولا يُغني عن استشارة الطبيب المختص. في الحالات الطارئة اتصل بالإسعاف على 997.":"Content is for educational purposes only and does not replace professional medical advice. In emergencies, call 997.",
+"footer-privacy":isArabic?"سياسة الخصوصية":"Privacy policy",
+"footer-terms":isArabic?"الشروط والأحكام":"Terms and conditions"
+};
+for(const [id,value] of Object.entries(text))$(`#${id}`).textContent=value;
+$("#footer-copyright").textContent=isArabic?`© ${new Date().getFullYear()} نبيه. جميع الحقوق محفوظة.`:`© ${new Date().getFullYear()} Nabeeh. All rights reserved.`;
+$("#footer-report-error").href=`mailto:nabeeh.2026.sa@gmail.com?subject=${encodeURIComponent(isArabic?"الإبلاغ عن خطأ في معلومة":"Report an information error")}`;
+$("#footer-privacy").setAttribute("aria-label",isArabic?"سياسة الخصوصية":"Privacy policy");
+$("#footer-terms").setAttribute("aria-label",isArabic?"الشروط والأحكام":"Terms and conditions");
+$("#footer-social-x").setAttribute("aria-label",isArabic?"نبيه على X":"Nabeeh on X");
+$("#footer-social-instagram").setAttribute("aria-label",isArabic?"نبيه على إنستغرام":"Nabeeh on Instagram");
+$("#footer-social-linkedin").setAttribute("aria-label",isArabic?"نبيه على لينكدإن":"Nabeeh on LinkedIn");
+};
+$("#hero-search").onsubmit=e=>{
+e.preventDefault();
+const query=$("#hero-query").value.trim();
+$("#chattext").value=query;
+go("verify");
+if(query)$("#chattext").focus();
+};
 async function init(){
 if(!sessionStorage.getItem("nabeeh_tab_session")){
 await fetch("/api/logout",{method:"POST"});
 sessionStorage.setItem("nabeeh_tab_session","1");
 }
 me=(await(await fetch("/api/me")).json()).user;
+savedIds=new Set();
+if(me){
+const saved=await(await fetch("/api/saved")).json();
+savedIds=new Set(saved.map(article=>article.id));
+}
 $("#authopen").classList.toggle("hide",!!me);
-$("#useremail").classList.toggle("hide",!me);
-$("#headerlogout").classList.add("hide");
-$("#useremail").textContent=me?.email||"";
-$("#useremail").setAttribute("aria-expanded","false");
+$("#account-control").classList.toggle("hide",!me);
+$("#account-control").open=false;
+const avatarText=me&&(me.full_name||me.email);
+$("#useremail").textContent=avatarText?Array.from(String(avatarText).trim())[0].toLocaleUpperCase():"";
+updateAccountMenuLanguage();
 $("#emailshow").textContent=me?.email||"سجّل الدخول لعرض بريدك.";
 $("#logout").classList.toggle("hide",!me);
-items=await(await fetch("/api/articles")).json();render();
+await loadArticles();
 }
-function card(a){let summary=a.claim.length>145?a.claim.slice(0,145).trim()+"…":a.claim;return `<article class="card"><div class="cover ${a.category}">${a.icon}<small>✓ ${a.verdict}</small></div><div class="cardbody"><span class="tag">${a.label}</span><button class="save" data-save="${a.id}">♡</button><h3>${a.title}</h3><p>${summary}</p><div class="cardfoot"><small>${a.date}</small><button class="textbtn" data-open="${a.id}">اقرأ التفاصيل ←</button></div></div></article>`;}
-function render(){let f=$(".filters .on")?.dataset.filter||"all";$("#news").innerHTML=items.filter(a=>f==="all"||a.category===f).map(card).join("");bind();}
-function bind(){$$("[data-open]").forEach(b=>b.onclick=()=>detail(b.dataset.open));$$("[data-save]").forEach(b=>b.onclick=()=>save(b.dataset.save));}
-$$("[data-filter]").forEach(b=>b.onclick=()=>{$$(".filters button").forEach(x=>x.classList.toggle("on",x===b));render();});
-function detail(id){let a=items.find(x=>x.id===id);$("#detailbox").innerHTML=`<article class="detail"><div class="detailcover">${a.icon}</div><div class="detailbody"><span class="verified">✓ ${a.verdict}</span><h1>${a.title}</h1><h3>ما الذي يُتداول؟</h3><p>${a.claim}</p><h3>الحقيقة</h3><p>${a.truth}</p><p class="medical-note">تنويه طبي: هذه المقالات لأغراض التوعية والتحقق من المعلومات، ولا تُعد بديلًا عن الاستشارة الطبية أو التشخيص والعلاج.</p><div class="detailactions"><button class="secondary" id="dsave">♡ حفظ</button><button class="secondary" id="share">↗ مشاركة</button></div></div></article>`;go("detail");$("#dsave").onclick=()=>save(id);$("#share").onclick=()=>{navigator.clipboard?.writeText(location.origin+"/#"+id);alert("تم نسخ الرابط");};}
-async function save(id){if(!me){$("#modal").classList.remove("hide");return;}let r=await fetch("/api/saved/"+id,{method:"POST"});if(r.ok)alert("تم الحفظ");}
+function renderSkeletons(count=3){
+articlesLoading=true;
+$("#news").innerHTML=Array.from({length:count},()=>`<article class="card skeleton-card" aria-hidden="true"><div class="skeleton-cover skeleton-shimmer"></div><div class="skeleton-body"><span class="skeleton-line skeleton-chip skeleton-shimmer"></span><span class="skeleton-line skeleton-title skeleton-shimmer"></span><span class="skeleton-line skeleton-shimmer"></span><span class="skeleton-line short skeleton-shimmer"></span><span class="skeleton-line skeleton-meta skeleton-shimmer"></span></div></article>`).join("");
+$("#load-more").classList.add("hide");
+}
+async function loadArticles(){
+renderSkeletons();
+articleLoadFailed=false;
+try{
+const response=await fetch("/api/articles");
+if(!response.ok)throw new Error(`Article request failed (${response.status})`);
+const data=await response.json();
+if(!Array.isArray(data))throw new Error("Article response was not a list");
+items=data;
+articlesLoading=false;
+render();
+}catch(error){
+console.error("Could not load articles",error);
+articlesLoading=false;
+articleLoadFailed=true;
+renderArticleLoadError();
+}
+}
+function renderArticleLoadError(){
+const isArabic=document.documentElement.lang==="ar";
+$("#news").innerHTML=`<div class="article-load-error" role="alert"><p>${isArabic?"تعذر تحميل المقالات. يرجى المحاولة مرة أخرى.":"Could not load articles. Please try again."}</p><button id="retry-articles" class="secondary" type="button">${isArabic?"إعادة المحاولة":"Retry"}</button></div>`;
+$("#load-more").classList.add("hide");
+$("#retry-articles").onclick=loadArticles;
+}
+const arabicDigits=value=>String(value).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+const cardMeta=(article)=>{
+const isArabic=document.documentElement.lang==="ar";
+const date=new Date(`${article.published_at||"2026-11-12"}T00:00:00`);
+const locale=isArabic?"ar-SA":"en-US";
+const formatted=new Intl.DateTimeFormat(locale,{year:"numeric",month:"long",day:"numeric",calendar:"gregory"}).format(date);
+const minutes=article.reading_minutes||4;
+const reading=isArabic?`${arabicDigits(minutes)} دقائق قراءة`:`${minutes} min read`;
+const direction=isArabic?"rtl":"ltr";
+return `<span class="card-date" dir="${direction}">${formatted}</span><span class="card-meta-divider" aria-hidden="true">•</span><span class="card-reading-time" dir="${direction}">${reading}</span>`;
+};
+const VERDICTS={
+false:{icon:"✗",ar:"خاطئ",en:"False"},
+misleading:{icon:"⚠",ar:"مضلل",en:"Misleading"},
+unproven:{icon:"⚠",ar:"غير مثبت علميًا",en:"Unproven"},
+true:{icon:"✓",ar:"صحيح",en:"True"}
+};
+const verdictBadge=(verdict)=>{
+const isArabic=document.documentElement.lang==="ar";
+const state=VERDICTS[verdict]||VERDICTS.unproven;
+const stateKey=VERDICTS[verdict]?verdict:"unproven";
+return `<span class="verdict-badge verdict-${stateKey}" role="status"><span aria-hidden="true">${state.icon}</span>${isArabic?state.ar:state.en}</span>`;
+};
+const verdictHeader=(verdict)=>{
+const isArabic=document.documentElement.lang==="ar";
+const state=VERDICTS[verdict]||VERDICTS.unproven;
+const stateKey=VERDICTS[verdict]?verdict:"unproven";
+return `<div class="verdict-header verdict-header-${stateKey}" role="status"><span class="verdict-header-icon" aria-hidden="true">${state.icon}</span><strong>${isArabic?state.ar:state.en}</strong></div>`;
+};
+function card(a){
+let summary=a.claim.length>145?a.claim.slice(0,145).trim()+"…":a.claim;
+const isArabic=document.documentElement.lang==="ar";
+const saved=savedIds.has(a.id);
+const saveLabel=saved?(isArabic?"إزالة المقال من المحفوظات":"Remove saved article"):(isArabic?"حفظ المقال":"Save article");
+const detailsLabel=isArabic?"اقرأ التفاصيل ←":"Read details ←";
+return `<article class="card"><div class="cover verdict-cover">${verdictHeader(a.verdict)}</div><div class="cardbody"><div class="card-topline"><span class="tag">${a.label}</span><button class="save ${saved?"is-saved":""}" data-save="${a.id}" type="button" aria-label="${saveLabel}" aria-pressed="${saved}" title="${saveLabel}">${saved?"♥":"♡"}</button></div><h3><a class="card-title-link" href="#detail" data-open="${a.id}">${a.title}</a></h3><p>${summary}</p><div class="cardfoot"><div class="card-meta">${cardMeta(a)}</div><button class="textbtn" data-open="${a.id}" type="button">${detailsLabel}</button></div></div></article>`;
+}
+function render(){
+if(articlesLoading)return;
+if(articleLoadFailed){renderArticleLoadError();return;}
+let f=$(".filters .on")?.dataset.filter||"all";
+const filtered=items.filter(a=>f==="all"||a.category===f);
+$("#news").innerHTML=filtered.slice(0,visibleCount).map(card).join("");
+$("#load-more").classList.toggle("hide",filtered.length<=visibleCount);
+bind();
+}
+function bind(){$$("[data-open]").forEach(b=>b.onclick=e=>{e.preventDefault();detail(b.dataset.open);});$$("[data-save]").forEach(b=>b.onclick=()=>save(b.dataset.save));}
+$$("[data-filter]").forEach(b=>b.onclick=()=>{$$(".filters button").forEach(x=>x.classList.toggle("on",x===b));visibleCount=3;render();});
+$("#load-more").onclick=async()=>{
+const button=$("#load-more");
+button.disabled=true;
+button.setAttribute("aria-busy","true");
+button.classList.add("is-loading");
+await new Promise(resolve=>setTimeout(resolve,220));
+visibleCount+=3;
+render();
+button.classList.remove("is-loading");
+button.disabled=false;
+button.setAttribute("aria-busy","false");
+};
+let currentDetailId=null;
+function detail(id){currentDetailId=id;let a=items.find(x=>x.id===id);const saved=savedIds.has(id);const isArabic=document.documentElement.lang==="ar";const saveLabel=saved?(isArabic?"إزالة المقال من المحفوظات":"Remove saved article"):(isArabic?"حفظ المقال":"Save article");$("#detailbox").innerHTML=`<article class="detail"><div class="detailcover">${a.icon}${verdictBadge(a.verdict)}</div><div class="detailbody"><h1>${a.title}</h1><h3>ما الذي يُتداول؟</h3><p>${a.claim}</p><h3>الحقيقة</h3><p>${a.truth}</p><p class="medical-note">تنويه طبي: هذه المقالات لأغراض التوعية والتحقق من المعلومات، ولا تُعد بديلًا عن الاستشارة الطبية أو التشخيص والعلاج.</p><div class="detailactions"><button class="secondary ${saved?"is-saved":""}" id="dsave" type="button" aria-label="${saveLabel}" aria-pressed="${saved}">${saved?"♥":"♡"} ${isArabic?(saved?"محفوظ":"حفظ"):(saved?"Saved":"Save")}</button><button class="secondary" id="share">↗ مشاركة</button></div></div></article>`;go("detail");$("#dsave").onclick=()=>save(id);$("#share").onclick=()=>{navigator.clipboard?.writeText(location.origin+"/#"+id);alert("تم نسخ الرابط");};}
+let toastTimer=null;
+function showToast(message){
+const toast=$("#toast");
+toast.textContent=`✓ ${message}`;
+toast.classList.remove("hide");
+clearTimeout(toastTimer);
+toastTimer=setTimeout(()=>toast.classList.add("hide"),3000);
+}
+async function save(id){
+if(!me){$("#modal").classList.remove("hide");return;}
+const saved=savedIds.has(id);
+const r=await fetch("/api/saved/"+id,{method:saved?"DELETE":"POST"});
+if(r.ok){
+if(saved)savedIds.delete(id);else savedIds.add(id);
+render();
+if($("#detail").classList.contains("active")&&currentDetailId===id)detail(id);
+showToast(document.documentElement.lang==="ar"?(saved?"تمت إزالة المقال":"تم حفظ المقال"):(saved?"Article removed":"Article saved"));
+}
+}
 async function loadSaved(){if(!me){$("#savedgrid").innerHTML="سجّل الدخول لعرض محفوظاتك.";return;}let a=await(await fetch("/api/saved")).json();$("#savedgrid").innerHTML=a.map(card).join("");bind();}
 $("#authopen").onclick=()=>$("#modal").classList.remove("hide");$("#close").onclick=()=>$("#modal").classList.add("hide");$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("selected",x===b));$("#authtitle").textContent=mode==="login"?"تسجيل الدخول":"إنشاء حساب";$("#authsubmit").textContent=$("#authtitle").textContent;});
 $("#auth").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),r=await fetch("/api/"+(mode==="login"?"login":"register"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:f.get("email"),password:f.get("password")})}),d=await r.json();if(!r.ok){$("#authstatus").textContent=d.detail;return;}$("#modal").classList.add("hide");init();};
 async function signOut(){
 await fetch("/api/logout",{method:"POST"});
 me=null;
-$("#headerlogout").classList.add("hide");
-$("#useremail").classList.add("hide");
-$("#useremail").setAttribute("aria-expanded","false");
+savedIds.clear();
+$("#account-control").classList.add("hide");
+$("#account-control").open=false;
 $("#authopen").classList.remove("hide");
 $("#emailshow").textContent="سجّل الدخول لعرض بريدك.";
 $("#logout").classList.add("hide");
 $("#health").reset();
+render();
 }
 $("#logout").onclick=signOut;
-$("#useremail").onclick=(e)=>{
-e.stopPropagation();
-const menu=$("#headerlogout");
-const willOpen=menu.classList.contains("hide");
-menu.classList.toggle("hide",!willOpen);
-$("#useremail").setAttribute("aria-expanded",String(willOpen));
-};
+$("#account-control").addEventListener("toggle",()=>$("#useremail").setAttribute("aria-expanded",String($("#account-control").open)));
 $("#headerlogout").onclick=signOut;
 document.addEventListener("click",e=>{
-if(!e.target.closest(".actions")){
-$("#headerlogout").classList.add("hide");
-$("#useremail").setAttribute("aria-expanded","false");
-}
+if(!e.target.closest("#account-control"))$("#account-control").open=false;
 });
 $("#report").onsubmit=async e=>{e.preventDefault();let r=await fetch("/api/submissions",{method:"POST",body:new FormData(e.target)}),d=await r.json();$("#reportstatus").textContent=r.ok?"تم استلام الادعاء.":(d.detail||"تعذر إرسال الادعاء.");if(r.ok)e.target.reset();};
 function displayChatAnswer(node, raw){
@@ -70,7 +281,57 @@ function displayChatAnswer(node, raw){
   node.append(document.createTextNode(text.slice(last)));
 }
 $("#chatform").onsubmit=async e=>{e.preventDefault();let m=$("#chattext").value.trim();if(!m)return;let p=document.createElement("p");p.className="you";p.textContent=m;$("#messages").append(p);$("#chattext").value="";let q=document.createElement("p");q.className="bot";q.textContent="نبيه يراجع المعلومات...";$("#messages").append(q);let r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m})}),d=await r.json();displayChatAnswer(q,d.answer||d.detail);};
-async function loadProfile(){if(!me)return;let d=await(await fetch("/api/profile")).json();for(let [k,v] of Object.entries(d.health||{}))if($("#health").elements[k])$("#health").elements[k].value=v??"";}
+async function loadProfile(){
+if(!me)return;
+let d=await(await fetch("/api/profile")).json();
+$("#full-name").value=d.full_name||"";
+for(let [k,v] of Object.entries(d.health||{}))if($("#health").elements[k])$("#health").elements[k].value=v??"";
+}
+$("#personal-info").onsubmit=async e=>{
+e.preventDefault();
+const fullName=$("#full-name").value.trim();
+const r=await fetch("/api/profile/name",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({full_name:fullName})});
+const d=await r.json();
+if(!r.ok){
+$("#personalstatus").textContent=d.detail||(document.documentElement.lang==="ar"?"تعذر حفظ الاسم.":"Could not save your name.");
+return;
+}
+me.full_name=d.full_name;
+const avatarText=me.full_name||me.email;
+$("#useremail").textContent=Array.from(String(avatarText).trim())[0].toLocaleUpperCase();
+$("#personalstatus").textContent=document.documentElement.lang==="ar"?"تم حفظ الاسم":"Name saved";
+};
 $("#health").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),q=new URLSearchParams(f);let r=await fetch("/api/profile?"+q,{method:"PUT"});$("#healthstatus").textContent=r.ok?"تم الحفظ":"سجّل الدخول أولًا";};
-$("#lang").onclick=()=>{document.documentElement.lang=document.documentElement.lang==="ar"?"en":"ar";document.documentElement.dir=document.documentElement.lang==="ar"?"rtl":"ltr";$("#lang").textContent=document.documentElement.lang==="ar"?"EN":"عربي";};
+function toggleLanguage(){
+document.documentElement.lang=document.documentElement.lang==="ar"?"en":"ar";
+document.documentElement.dir=document.documentElement.lang==="ar"?"rtl":"ltr";
+updateNavigationLanguage();
+updateHeroLanguage();
+updateAccountMenuLanguage();
+updateFooterLanguage();
+render();
+if(currentDetailId&&$("#detail").classList.contains("active"))detail(currentDetailId);
+}
+$("#lang").onclick=toggleLanguage;
+$("#drawer-lang").onclick=toggleLanguage;
+$("#contactopen").onclick=()=>{$("#contactmodal").classList.remove("hide");$("#contactstatus").textContent="";};
+$("#contactclose").onclick=()=>$("#contactmodal").classList.add("hide");
+$("#contactmodal").onclick=e=>{if(e.target===e.currentTarget)$("#contactmodal").classList.add("hide");};
+$("#contactform").onsubmit=e=>{
+e.preventDefault();
+let f=new FormData(e.target);
+let name=String(f.get("name")).trim();
+let email=String(f.get("email")).trim();
+let subject=String(f.get("subject")).trim();
+let message=String(f.get("message")).trim();
+let body=`الاسم: ${name}\nالبريد الإلكتروني: ${email}\n\n${message}`;
+let mailto=`mailto:nabeeh.2026.sa@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+$("#contactstatus").textContent="تم فتح تطبيق البريد؛ اضغط إرسال لإتمام الرسالة.";
+window.location.href=mailto;
+};
+updateHeroLanguage();
+updateNavigationLanguage();
+updateAccountMenuLanguage();
+updateFooterLanguage();
+renderSkeletons();
 init();

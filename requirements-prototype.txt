@@ -1,2 +1,7 @@
-fastapi\nuvicorn[standard]\nrequests\npython-dotenv\npython-multipart\nemail-validator\n
+﻿fastapi
+uvicorn[standard]
+requests
+python-dotenv
+python-multipart
+email-validator
 google-genai

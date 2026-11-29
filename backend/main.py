@@ -14,13 +14,16 @@ def conn():
     DB.parent.mkdir(exist_ok=True)
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row
     c.executescript("""
-    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,password_hash TEXT);
+    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,password_hash TEXT,full_name TEXT);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER);
     CREATE TABLE IF NOT EXISTS saved(user_id INTEGER,article_id TEXT,PRIMARY KEY(user_id,article_id));
     CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY,claim TEXT,platform TEXT,source_url TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS health(user_id INTEGER PRIMARY KEY,age INTEGER,weight REAL,height REAL);
     CREATE TABLE IF NOT EXISTS moh_articles(id INTEGER PRIMARY KEY,title TEXT,content TEXT,url TEXT);
     """)
+    user_columns={row["name"] for row in c.execute("PRAGMA table_info(users)")}
+    if "full_name" not in user_columns:
+        c.execute("ALTER TABLE users ADD COLUMN full_name TEXT")
     return c
 
 def hashpw(p,s=None):
@@ -33,7 +36,7 @@ def validpw(p,h):
 def who(req):
     t=req.cookies.get("nabeeh_session")
     if not t:return None
-    c=conn();r=c.execute("SELECT users.id,users.email FROM users JOIN sessions ON users.id=sessions.user_id WHERE sessions.token=?",(t,)).fetchone();c.close()
+    c=conn();r=c.execute("SELECT users.id,users.email,users.full_name FROM users JOIN sessions ON users.id=sessions.user_id WHERE sessions.token=?",(t,)).fetchone();c.close()
     return dict(r) if r else None
 def login_cookie(uid,res):
     t=secrets.token_urlsafe(32);c=conn();c.execute("INSERT INTO sessions VALUES(?,?)",(t,uid));c.commit();c.close()
@@ -46,6 +49,9 @@ app.mount("/static",StaticFiles(directory=ROOT/"frontend"),name="static")
 class Auth(BaseModel):
     email:EmailStr
     password:str=Field(min_length=8,max_length=128)
+
+class FullNameUpdate(BaseModel):
+    full_name:str=Field(max_length=120)
 
 @app.post("/api/register")
 def register(x:Auth,res:Response):
@@ -65,10 +71,10 @@ def logout(req:Request,res:Response):
     t=req.cookies.get("nabeeh_session");c=conn();c.execute("DELETE FROM sessions WHERE token=?",(t,));c.commit();c.close();res.delete_cookie("nabeeh_session");return {"ok":True}
 
 ARTICLES=[
-{"id":"tayyibat","category":"general","label":"الصحة العامة","title":"نظام الطيبات: هل يعالج الأمراض فعلًا؟","claim":"ينتشر نظام الطيبات باعتباره نظامًا غذائيًا قادرًا على علاج الأمراض والتخلص من الحاجة إلى الأدوية. لكن لا توجد أدلة علمية موثوقة تثبت قدرته على علاج الأمراض. كما أن إيقاف الأدوية الموصوفة والاعتماد على أنظمة غذائية غير مثبتة قد يؤدي إلى مضاعفات صحية خطيرة.","verdict":"ادعاءات علاجية غير مثبتة علميًا","truth":"الغذاء الصحي يساعد في دعم صحة الجسم، لكنه لا يحل محل العلاج الطبي. ويجب عدم إيقاف أي دواء دون استشارة الطبيب.","date":"مقال توعوي","icon":"✚"},
-{"id":"detox","category":"nutrition","label":"التغذية","title":"مشروبات الديتوكس: هل تخلّص الجسم من السموم؟","claim":"تنتشر مشروبات الديتوكس والعصائر الخضراء بادعاءات أنها تنظف الجسم من السموم المتراكمة وتساعد على خسارة الوزن بسرعة. لكن لا توجد أدلة علمية قوية تثبت أن برامج الديتوكس تزيل السموم أو تحقق خسارة مستدامة للوزن.","verdict":"ادعاء غير مثبت علميًا","truth":"الكبد والكلى يقومان بوظائف أساسية في معالجة الفضلات والتخلص منها، ولا توجد حاجة مثبتة إلى مشروبات ديتوكس للقيام بهذه الوظائف. وقد تؤدي بعض برامج التنظيف القاسية إلى الجفاف ونقص العناصر الغذائية.","date":"مقال توعوي","icon":"❋"},
-{"id":"apple-vinegar","category":"nutrition","label":"التغذية","title":"خل التفاح: هل يساعد فعلًا على حرق الدهون؟","claim":"يُروّج لخل التفاح باعتباره وسيلة طبيعية لحرق الدهون وتسريع عملية الأيض وإنقاص الوزن، خاصة عند تناوله يوميًا قبل الوجبات. لكن الأدلة العلمية المتاحة لا تثبت أنه يسبب خسارة ملحوظة ومستدامة للوزن أو يحرق الدهون بشكل مباشر.","verdict":"الأدلة غير كافية","truth":"لا يُعتبر خل التفاح علاجًا للسمنة أو بديلًا عن العادات الغذائية الصحية. كما أن الإفراط في تناوله قد يؤدي إلى تهيج الجهاز الهضمي وتآكل مينا الأسنان.","date":"مقال توعوي","icon":"◉"},
-{"id":"diabetes-meds","category":"medicines","label":"الأدوية","title":"أدوية السكري: هل تساعد فعلًا على نزول الوزن؟","claim":"تنتشر معلومات عن استخدام أدوية السكري، مثل السيماجلوتايد (Semaglutide)، للمساعدة على خسارة الوزن، مما يجعل البعض يعتقد أن جميع أدوية السكر تؤدي إلى النتيجة نفسها. لكن الحقيقة أن بعض الأدوية، خصوصًا أدوية GLP-1، تساعد على تقليل الشهية وزيادة الشعور بالشبع، وبالتالي قد تؤدي إلى خسارة الوزن. في المقابل، بعض أدوية السكري الأخرى قد تكون محايدة تجاه الوزن أو حتى تسبب زيادته.","verdict":"صحيح جزئيًا","truth":"بعض أدوية السكري لها تأثير على الوزن، لكن ليس جميعها. كما أن بعض الأدوية لها استخدامات معتمدة لعلاج السمنة، ويجب استخدامها وفق تقييم وإشراف طبي.","date":"مقال توعوي","icon":"✚"}
+{"id":"tayyibat","category":"general","label":"الصحة العامة","title":"نظام الطيبات: هل يعالج الأمراض فعلًا؟","claim":"ينتشر نظام الطيبات باعتباره نظامًا غذائيًا قادرًا على علاج الأمراض والتخلص من الحاجة إلى الأدوية. لكن لا توجد أدلة علمية موثوقة تثبت قدرته على علاج الأمراض. كما أن إيقاف الأدوية الموصوفة والاعتماد على أنظمة غذائية غير مثبتة قد يؤدي إلى مضاعفات صحية خطيرة.","verdict":"false","truth":"الغذاء الصحي يساعد في دعم صحة الجسم، لكنه لا يحل محل العلاج الطبي. ويجب عدم إيقاف أي دواء دون استشارة الطبيب.","published_at":"2026-11-12","reading_minutes":4,"icon":"✚"},
+{"id":"detox","category":"nutrition","label":"التغذية","title":"مشروبات الديتوكس: هل تخلّص الجسم من السموم؟","claim":"تنتشر مشروبات الديتوكس والعصائر الخضراء بادعاءات أنها تنظف الجسم من السموم المتراكمة وتساعد على خسارة الوزن بسرعة. لكن لا توجد أدلة علمية قوية تثبت أن برامج الديتوكس تزيل السموم أو تحقق خسارة مستدامة للوزن.","verdict":"misleading","truth":"الكبد والكلى يقومان بوظائف أساسية في معالجة الفضلات والتخلص منها، ولا توجد حاجة مثبتة إلى مشروبات ديتوكس للقيام بهذه الوظائف. وقد تؤدي بعض برامج التنظيف القاسية إلى الجفاف ونقص العناصر الغذائية.","published_at":"2026-11-12","reading_minutes":3,"icon":"❋"},
+{"id":"apple-vinegar","category":"nutrition","label":"التغذية","title":"خل التفاح: هل يساعد فعلًا على حرق الدهون؟","claim":"يُروّج لخل التفاح باعتباره وسيلة طبيعية لحرق الدهون وتسريع عملية الأيض وإنقاص الوزن، خاصة عند تناوله يوميًا قبل الوجبات. لكن الأدلة العلمية المتاحة لا تثبت أنه يسبب خسارة ملحوظة ومستدامة للوزن أو يحرق الدهون بشكل مباشر.","verdict":"unproven","truth":"لا يُعتبر خل التفاح علاجًا للسمنة أو بديلًا عن العادات الغذائية الصحية. كما أن الإفراط في تناوله قد يؤدي إلى تهيج الجهاز الهضمي وتآكل مينا الأسنان.","published_at":"2026-11-12","reading_minutes":3,"icon":"◉"},
+{"id":"diabetes-meds","category":"medicines","label":"الأدوية","title":"أدوية السكري: هل تساعد فعلًا على نزول الوزن؟","claim":"تنتشر معلومات عن استخدام أدوية السكري، مثل السيماجلوتايد (Semaglutide)، للمساعدة على خسارة الوزن، مما يجعل البعض يعتقد أن جميع أدوية السكر تؤدي إلى النتيجة نفسها. لكن الحقيقة أن بعض الأدوية، خصوصًا أدوية GLP-1، تساعد على تقليل الشهية وزيادة الشعور بالشبع، وبالتالي قد تؤدي إلى خسارة الوزن. في المقابل، بعض أدوية السكري الأخرى قد تكون محايدة تجاه الوزن أو حتى تسبب زيادته.","verdict":"true","truth":"بعض أدوية السكري لها تأثير على الوزن، لكن ليس جميعها. كما أن بعض الأدوية لها استخدامات معتمدة لعلاج السمنة، ويجب استخدامها وفق تقييم وإشراف طبي.","published_at":"2026-11-12","reading_minutes":5,"icon":"✚"}
 ] 
 @app.get("/api/articles")
 def articles():return ARTICLES
@@ -83,6 +89,11 @@ def save(aid:str,req:Request):
     u=who(req)
     if not u:raise HTTPException(401,"سجّل الدخول")
     c=conn();c.execute("INSERT OR IGNORE INTO saved VALUES(?,?)",(u["id"],aid));c.commit();c.close();return {"ok":True}
+@app.delete("/api/saved/{aid}")
+def unsave(aid:str,req:Request):
+    u=who(req)
+    if not u:raise HTTPException(401,"سجّل الدخول")
+    c=conn();c.execute("DELETE FROM saved WHERE user_id=? AND article_id=?",(u["id"],aid));c.commit();c.close();return {"ok":True}
 @app.post("/api/submissions")
 def submit(claim:str=Form(...),platform:str=Form(...),source_url:str=Form("")):
     c=conn();cur=c.execute("INSERT INTO submissions(claim,platform,source_url) VALUES(?,?,?)",(claim,platform,source_url));c.commit();rid=cur.lastrowid;c.close()
@@ -297,7 +308,14 @@ def profile(req:Request):
     u=who(req)
     if not u:raise HTTPException(401,"سجّل الدخول")
     c=conn();r=c.execute("SELECT age,weight,height FROM health WHERE user_id=?",(u["id"],)).fetchone();c.close()
-    return {"email":u["email"],"health":dict(r) if r else {}}
+    return {"email":u["email"],"full_name":u["full_name"],"health":dict(r) if r else {}}
+@app.put("/api/profile/name")
+def save_full_name(x:FullNameUpdate,req:Request):
+    u=who(req)
+    if not u:raise HTTPException(401,"سجّل الدخول")
+    full_name=x.full_name.strip() or None
+    c=conn();c.execute("UPDATE users SET full_name=? WHERE id=?",(full_name,u["id"]));c.commit();c.close()
+    return {"full_name":full_name}
 @app.put("/api/profile")
 def saveprofile(req:Request,age:int|None=None,weight:float|None=None,height:float|None=None):
     u=who(req)
