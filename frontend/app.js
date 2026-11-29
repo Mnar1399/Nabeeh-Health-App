@@ -62,6 +62,16 @@ $("#fullname-save").textContent=isArabic?"حفظ الاسم":"Save name";
 const updateHeroLanguage=()=>{
 const isArabic=document.documentElement.lang==="ar";
 $("#hero-title").textContent=isArabic?"أحدث المعلومات التي تحققنا منها":"Latest fact-checked information";
+$("#home-intro").textContent=isArabic?"تابع المعلومات الصحية وتعرّف على ما تم التحقق منه.":"Explore health information and see what has been fact-checked.";
+$("#verify-title").textContent=isArabic?"تحقق من المعلومة":"Fact-check a claim";
+$("#verify-description").textContent=isArabic?"اسأل نبيه عن معلومة صحية.":"Ask Nabeeh about a health claim.";
+$("#chat-heading").textContent=isArabic?"مساعد نبيه":"Nabeeh Assistant";
+$("#chat-welcome").textContent=isArabic?"مرحبًا! اكتب المعلومة الصحية التي تريد التحقق منها.":"Hello! Enter the health information you want to verify.";
+$("#chattext").placeholder=isArabic?"اكتب سؤالك هنا...":"Type your question here...";
+$("#chat-send").textContent=isArabic?"إرسال":"Send";
+$("#saved-title").textContent=isArabic?"المحفوظات":"Saved articles";
+$("#saved-empty").textContent=isArabic?"سجّل الدخول لعرض محفوظاتك.":"Sign in to view your saved articles.";
+$("#back-home").textContent=isArabic?"← العودة للأخبار":"← Back to articles";
 $("#hero-query").placeholder=isArabic?"ابحث عن معلومة صحية...":"Search for health information...";
 $("#hero-query").setAttribute("aria-label",$("#hero-query").placeholder);
 $("#hero-query").dir=isArabic?"rtl":"ltr";
@@ -169,6 +179,7 @@ go("verify");
 if(query)$("#chattext").focus();
 };
 async function init(){
+if(!items.length&&!articlesLoading)loadArticles();
 if(!sessionStorage.getItem("nabeeh_tab_session")){
 await fetch("/api/logout",{method:"POST"});
 sessionStorage.setItem("nabeeh_tab_session","1");
@@ -187,7 +198,6 @@ $("#useremail").textContent=avatarText?Array.from(String(avatarText).trim())[0].
 updateAccountMenuLanguage();
 $("#emailshow").textContent=me?.email||"سجّل الدخول لعرض بريدك.";
 $("#logout").classList.toggle("hide",!me);
-await loadArticles();
 }
 function renderSkeletons(count=3){
 articlesLoading=true;
@@ -320,7 +330,7 @@ if($("#detail").classList.contains("active")&&currentDetailId===id)detail(id);
 showToast(document.documentElement.lang==="ar"?(saved?"تمت إزالة المقال":"تم حفظ المقال"):(saved?"Article removed":"Article saved"));
 }
 }
-async function loadSaved(){if(!me){$("#savedgrid").innerHTML="سجّل الدخول لعرض محفوظاتك.";return;}let a=await(await fetch("/api/saved")).json();$("#savedgrid").innerHTML=a.map(card).join("");bind();}
+async function loadSaved(){const isArabic=document.documentElement.lang==="ar";if(!me){$("#savedgrid").innerHTML=isArabic?"سجّل الدخول لعرض محفوظاتك.":"Sign in to view your saved articles.";return;}let a=await(await fetch("/api/saved")).json();$("#savedgrid").innerHTML=a.length?a.map(card).join():`<p class="saved-empty">${isArabic?"لا توجد مقالات محفوظة حتى الآن.":"You have no saved articles yet."}</p>`;bind();}
 $("#authopen").onclick=()=>$("#modal").classList.remove("hide");$("#close").onclick=()=>$("#modal").classList.add("hide");$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("selected",x===b));$("#authtitle").textContent=mode==="login"?"تسجيل الدخول":"إنشاء حساب";$("#authsubmit").textContent=$("#authtitle").textContent;});
 $("#auth").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),r=await fetch("/api/"+(mode==="login"?"login":"register"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:f.get("email"),password:f.get("password")})}),d=await r.json();if(!r.ok){$("#authstatus").textContent=d.detail;return;}$("#modal").classList.add("hide");init();};
 async function signOut(){
@@ -365,7 +375,7 @@ function displayChatAnswer(node, raw){
   }
   node.append(document.createTextNode(text.slice(last)));
 }
-$("#chatform").onsubmit=async e=>{e.preventDefault();let m=$("#chattext").value.trim();if(!m)return;let p=document.createElement("p");p.className="you";p.textContent=m;$("#messages").append(p);$("#chattext").value="";let q=document.createElement("p");q.className="bot";q.textContent="نبيه يراجع المعلومات...";$("#messages").append(q);let r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m})}),d=await r.json();displayChatAnswer(q,d.answer||d.detail);};
+$("#chatform").onsubmit=async e=>{e.preventDefault();let m=$("#chattext").value.trim();if(!m)return;let p=document.createElement("p");p.className="you";p.textContent=m;$("#messages").append(p);$("#chattext").value="";let q=document.createElement("p");q.className="bot";q.textContent=document.documentElement.lang==="ar"?"نبيه يراجع المعلومات...":"Nabeeh is checking the information...";$("#messages").append(q);let r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m})}),d=await r.json();displayChatAnswer(q,d.answer||d.detail);};
 async function loadProfile(){
 if(!me)return;
 let d=await(await fetch("/api/profile")).json();
@@ -421,4 +431,5 @@ updateAccountMenuLanguage();
 updateFooterLanguage();
 updateSubscriptionsLanguage();
 renderSkeletons();
+loadArticles();
 init();
