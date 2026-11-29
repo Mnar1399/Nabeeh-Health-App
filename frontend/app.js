@@ -181,8 +181,17 @@ const ARTICLE_EN={
 "diabetes-meds":{label:"Medication",title:"Diabetes medication: Can it really help with weight loss?",claim:"Information circulates about using diabetes medications, such as semaglutide, to help with weight loss, leading some people to assume that all diabetes medicines have the same effect. In fact, some medicines, particularly GLP-1 medications, can reduce appetite and increase feelings of fullness, which may lead to weight loss. Other diabetes medicines may have a neutral effect on weight or may even cause weight gain.",truth:"Some diabetes medications affect body weight, but not all of them do. Certain medicines are approved for weight management and should only be used following medical assessment and supervision."}
 };
 const localizedArticle=article=>{
-if(!article||document.documentElement.lang==="ar")return article;
-const translation=ARTICLE_EN[article.id];
+if(!article)return article;
+const language=(document.documentElement.lang||"ar").toLowerCase();
+if(!language.startsWith("en"))return article;
+const id=String(article.id||"").trim();
+const title=String(article.title||"").trim();
+const translation=ARTICLE_EN[id]||(
+title==="نظام الطيبات: هل يعالج الأمراض فعلًا؟"?ARTICLE_EN.tayyibat:
+title==="مشروبات الديتوكس: هل تخلّص الجسم من السموم؟"?ARTICLE_EN.detox:
+title==="خل التفاح: هل يساعد فعلًا على حرق الدهون؟"?ARTICLE_EN["apple-vinegar"]:
+title==="أدوية السكري: هل تساعد فعلًا على نزول الوزن؟"?ARTICLE_EN["diabetes-meds"]:null
+);
 return translation?{...article,...translation}:article;
 };
 const cardMeta=(article)=>{
