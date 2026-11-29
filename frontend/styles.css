@@ -917,3 +917,32 @@ body.drawer-open{overflow:hidden}
 @media(max-width:800px){.subscriptions-grid,.future-services-grid{grid-template-columns:1fr}.subscription-card{padding:18px}.future-services{padding:18px}}
 
 .saved-empty{color:var(--m);padding:18px 4px;font-size:13px;line-height:1.8}
+
+/* Subscription card hover interaction */
+.subscription-card{
+  position:relative;
+  transform:scale(1);
+  transform-origin:center;
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.subscription-card:hover,
+.subscription-card:focus-within{
+  transform:scale(1.025);
+  z-index:2;
+  box-shadow:0 16px 34px rgba(92,15,34,.14);
+  border-color:var(--w);
+}
+.subscription-action{cursor:pointer;transition:background .18s ease,transform .18s ease}
+.subscription-action:hover{transform:translateY(-1px)}
+.subscription-feedback{
+  min-height:1.4em;
+  margin:0;
+  color:var(--w);
+  font-size:12px;
+  font-weight:600;
+  text-align:center;
+}
+@media(prefers-reduced-motion:reduce){
+  .subscription-card,.subscription-action{transition:none}
+  .subscription-card:hover,.subscription-card:focus-within,.subscription-action:hover{transform:none}
+}
