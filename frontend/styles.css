@@ -887,3 +887,31 @@ body.drawer-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .drawer-backdrop,.mobile-drawer{transition:none}
 }
+
+/* Subscription page */
+.subscriptions-heading{margin-bottom:26px}
+.subscriptions-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.subscription-card{display:flex;flex-direction:column;gap:12px;padding:22px;background:var(--p);border:1px solid var(--l);border-radius:16px;box-shadow:0 8px 24px rgba(48,30,34,.04)}
+.subscription-featured{border:1.5px solid var(--w);box-shadow:0 10px 28px rgba(92,15,34,.09)}
+.subscription-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.subscription-kicker{font-size:11px;color:var(--m)}
+.subscription-pill{display:inline-flex;align-items:center;padding:5px 10px;border-radius:20px;background:#f3eaed;color:var(--w);font-size:11px;white-space:nowrap}
+.subscription-card h2{margin:4px 0 0;color:var(--w);font-size:22px}
+.subscription-price{display:flex;align-items:baseline;gap:7px;margin:0;color:var(--m);font-size:12px}
+.subscription-price strong{color:var(--w);font-size:30px}
+.subscription-card ul{display:grid;gap:10px;margin:4px 0 12px;padding-inline-start:20px;color:#5d5354;font-size:12px;line-height:1.8}
+.subscription-action{width:100%;margin-top:auto;padding:11px 14px;border:1px solid var(--l);border-radius:9px;background:#f4f0e9;color:var(--w);font:inherit;font-size:12px}
+.subscription-action:disabled{cursor:default;opacity:1}
+.subscription-featured .subscription-action{background:var(--w);border-color:var(--w);color:white}
+.future-services{margin-top:38px;padding:24px;background:#eee9e0;border:1px solid var(--l);border-radius:16px}
+.future-services-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
+.future-services-heading h2{margin:0 0 6px;color:var(--w);font-size:20px}
+.future-services-heading p{margin:0;color:var(--m);font-size:12px;line-height:1.8}
+.future-pill{background:var(--w);color:white}
+.future-services-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.future-service-card{display:flex;gap:12px;align-items:flex-start;padding:16px;background:var(--p);border:1px solid var(--l);border-radius:12px}
+.future-service-icon{display:grid;flex:0 0 38px;width:38px;height:38px;place-items:center;border-radius:10px;background:#f3eaed;color:var(--w);font-size:20px}
+.future-service-card h3{margin:2px 0 7px;color:var(--w);font-size:14px}
+.future-service-card p{margin:0;color:var(--m);font-size:11px;line-height:1.9}
+.future-note{margin:16px 0 0;color:var(--m);font-size:11px}
+@media(max-width:800px){.subscriptions-grid,.future-services-grid{grid-template-columns:1fr}.subscription-card{padding:18px}.future-services{padding:18px}}
